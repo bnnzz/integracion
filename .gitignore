@@ -1,0 +1,33 @@
+# === Arduino IDE ===
+build/
+*.hex
+*.bin
+*.elf
+*.map
+*.eep
+*.d
+*.o
+
+# === PlatformIO ===
+.pio/
+.pioenvs/
+.piolibdeps/
+.clang_complete
+.gcc-flags.json
+
+# === Editores / IDEs ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# === Sistema Operativo ===
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# === Logs y temporales ===
+*.log
+*.tmp
+*.bak
