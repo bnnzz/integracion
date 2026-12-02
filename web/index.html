@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ESP32 Radar Ultrasónico — Telemetría IoT</title>
+  <title>Radar Ultrasónico — Arduino UNO + WebSocket</title>
   <style>
     :root {
       --bg-base: #070c0e;
@@ -583,8 +583,8 @@
         </svg>
       </div>
       <div>
-        <div class="brand-title">ESP32 Radar Ultrasónico</div>
-        <div class="brand-sub">HC-SR04 + Servo 0°–180° · Modo Access Point</div>
+        <div class="brand-title">Radar Ultrasónico IoT</div>
+        <div class="brand-sub">Arduino UNO · HC-SR04 + Servo 0°–180° · Puente Serial-WebSocket</div>
       </div>
     </div>
 
@@ -594,7 +594,7 @@
         <span id="connText">Reconectando</span>
       </div>
       <button id="btnDemo" class="btn btn-demo" type="button">
-        Modo Demo / Simulador
+        Simulador en Navegador
       </button>
     </div>
   </header>
@@ -716,19 +716,19 @@ ESTADO: LIBRE   </div>
   <script>
     /**
      * =========================================================================
-     * CONTRATO JSON ESTRICTO (ESP32 -> Cliente Web vía WebSocket puerto 81)
+     * CONTRATO JSON ESTRICTO (Arduino UNO -> Puente Node.js -> WebSocket)
      * =========================================================================
      * {
-     *   "angle":        number,  // Ángulo actual del servo [0..180] en grados
-     *   "distance":     number,  // Distancia medida en cm (>= 0)
-     *   "noEcho":       boolean, // true si el HC-SR04 no recibió eco válido
-     *   "alert":        boolean, // true si el objeto está dentro de la zona crítica
-     *   "closestAngle": number,  // Ángulo del objeto más cercano en el barrido actual
-     *   "closestDist":  number,  // Distancia (cm) del objeto más cercano (<= 0 o >= maxRange si no hay)
-     *   "maxRange":     number   // Alcance máximo del radar en cm (ej. 100)
+     *   "angle":        number,        // Ángulo actual del servo [0..180] en grados
+     *   "distance":     number | null, // Distancia medida en cm (>= 0)
+     *   "noEcho":       boolean,       // true si el HC-SR04 no recibió eco válido
+     *   "alert":        boolean,       // true si el objeto está dentro de la zona crítica
+     *   "closestAngle": number | null, // Ángulo del objeto más cercano en el barrido actual
+     *   "closestDist":  number | null, // Distancia (cm) del objeto más cercano
+     *   "maxRange":     number         // Alcance máximo del radar en cm (ej. 100)
      * }
      *
-     * Comando opcional Cliente -> ESP32:
+     * Comando opcional Cliente -> Servidor Puente -> Arduino:
      *   {"cmd": "resetClosest"}
      * =========================================================================
      */
@@ -803,9 +803,10 @@ ESTADO: LIBRE   </div>
         simClosestDist: null
       };
 
-      // ---------- WebSocket Endpoint ----------
-      const wsHost = window.location.hostname || "192.168.4.1";
-      const wsUrl = `ws://${wsHost}:81/`;
+      // ---------- WebSocket Endpoint (mismo puerto que HTTP) ----------
+      const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const wsHost = window.location.host || "localhost:3000";
+      const wsUrl = `${wsProtocol}//${wsHost}`;
       metaWsUrl.textContent = wsUrl;
 
       // ---------- Strict JSON Validation & Ingestion ----------
@@ -819,18 +820,20 @@ ESTADO: LIBRE   </div>
         if (!data || typeof data !== "object") return null;
 
         const angle = Number(data.angle);
-        const distance = Number(data.distance);
+        const distance = data.distance === null || data.distance === undefined ? NaN : Number(data.distance);
         const maxRange = Number(data.maxRange);
-        const closestAngle = Number(data.closestAngle);
-        const closestDist = Number(data.closestDist);
+        const closestAngle = data.closestAngle === null || data.closestAngle === undefined ? NaN : Number(data.closestAngle);
+        const closestDist = data.closestDist === null || data.closestDist === undefined ? NaN : Number(data.closestDist);
 
         if (!Number.isFinite(angle)) return null;
 
+        const noEcho = Boolean(data.noEcho) || !Number.isFinite(distance) || distance < 0;
+
         return {
           angle: Math.max(0, Math.min(180, angle)),
-          distance: Number.isFinite(distance) && distance >= 0 ? distance : 0,
-          noEcho: Boolean(data.noEcho),
-          alert: Boolean(data.alert),
+          distance: noEcho ? 0 : distance,
+          noEcho,
+          alert: !noEcho && Boolean(data.alert),
           closestAngle: Number.isFinite(closestAngle) ? Math.max(0, Math.min(180, closestAngle)) : null,
           closestDist: Number.isFinite(closestDist) && closestDist > 0 ? closestDist : null,
           maxRange: Number.isFinite(maxRange) && maxRange > 0 ? maxRange : state.maxRange
@@ -1154,7 +1157,7 @@ ESTADO: LIBRE   </div>
           stopSimulator();
           state.mode = "ws";
           btnDemo.classList.remove("active");
-          btnDemo.textContent = "Modo Demo / Simulador";
+          btnDemo.textContent = "Simulador en Navegador";
           simControls.classList.remove("visible");
           connectWebSocket();
         } else {

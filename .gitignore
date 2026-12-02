@@ -1,5 +1,15 @@
-# === Arduino IDE ===
+# === Node.js / Servidor Puente ===
+node_modules/
+server/node_modules/
+.env
+server/.env
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# === Arduino IDE / PlatformIO ===
 build/
+.pio/
 *.hex
 *.bin
 *.elf
@@ -7,13 +17,6 @@ build/
 *.eep
 *.d
 *.o
-
-# === PlatformIO ===
-.pio/
-.pioenvs/
-.piolibdeps/
-.clang_complete
-.gcc-flags.json
 
 # === Editores / IDEs ===
 .vscode/

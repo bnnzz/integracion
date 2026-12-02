@@ -1,0 +1,16 @@
+{
+  "name": "radar-uno-bridge",
+  "version": "1.0.0",
+  "description": "Puente Serial-a-WebSocket en Node.js para Radar Ultrasónico con Arduino UNO",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@serialport/parser-readline": "^12.0.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "serialport": "^12.0.0",
+    "ws": "^8.18.0"
+  }
+}
